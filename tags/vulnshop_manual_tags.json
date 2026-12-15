@@ -1,0 +1,18 @@
+{
+  "_note": "Hand-written Stage 2 tags. They say what each endpoint is MEANT to do (business intent), never whether it is vulnerable. Used to build the pipeline before the LLM tagger exists, and later as the reference to score LLM tag accuracy.",
+  "GET /me":                          {"resource": "User",         "action": "read",   "actor": "any_authenticated", "from_state": null,      "to_state": null,        "requires_verified": false},
+  "GET /orders":                      {"resource": "Order",        "action": "list",   "actor": "owner",             "from_state": null,      "to_state": null,        "requires_verified": false},
+  "GET /orders/{id}":                 {"resource": "Order",        "action": "read",   "actor": "owner",             "from_state": null,      "to_state": null,        "requires_verified": false},
+  "POST /orders/{id}/pay":            {"resource": "Order",        "action": "transition", "actor": "owner",         "from_state": "pending", "to_state": "paid",      "requires_verified": false},
+  "POST /orders/{id}/cancel":         {"resource": "Order",        "action": "transition", "actor": "owner",         "from_state": "pending", "to_state": "cancelled", "requires_verified": false},
+  "POST /orders/{id}/ship":           {"resource": "Order",        "action": "transition", "actor": "admin",         "from_state": "paid",    "to_state": "shipped",   "requires_verified": false},
+  "POST /orders/{id}/refund":         {"resource": "Order",        "action": "transition", "actor": "admin",         "from_state": "shipped", "to_state": "refunded",  "requires_verified": false},
+  "POST /subscriptions/{id}/activate":{"resource": "Subscription", "action": "transition", "actor": "owner",         "from_state": "trial",   "to_state": "active",    "requires_verified": false},
+  "POST /subscriptions/{id}/cancel":  {"resource": "Subscription", "action": "transition", "actor": "owner",         "from_state": "active",  "to_state": "cancelled", "requires_verified": false},
+  "POST /posts":                      {"resource": "Post",         "action": "create", "actor": "any_authenticated", "from_state": null,      "to_state": null,        "requires_verified": true},
+  "PUT /posts/{id}":                  {"resource": "Post",         "action": "update", "actor": "owner",             "from_state": null,      "to_state": null,        "requires_verified": false},
+  "DELETE /posts/{id}":               {"resource": "Post",         "action": "delete", "actor": "owner",             "from_state": null,      "to_state": null,        "requires_verified": false},
+  "POST /admin/users/{id}/suspend":   {"resource": "User",         "action": "transition", "actor": "admin",         "from_state": "active",  "to_state": "suspended", "requires_verified": false},
+  "GET /admin/users":                 {"resource": "User",         "action": "list",   "actor": "admin",             "from_state": null,      "to_state": null,        "requires_verified": false},
+  "DELETE /admin/users/{id}":         {"resource": "User",         "action": "transition", "actor": "admin",         "from_state": null,      "to_state": "deleted",   "requires_verified": false}
+}

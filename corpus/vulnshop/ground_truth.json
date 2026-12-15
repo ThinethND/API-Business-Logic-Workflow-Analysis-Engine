@@ -1,0 +1,22 @@
+{
+  "app": "vulnshop",
+  "description": "Hand-built Laravel test app with planted business-logic bugs. Labels written before any detection code was run.",
+  "labelled_by": "Thineth",
+  "endpoints": [
+    {"endpoint": "GET /me",                          "handler": "ProfileController@me",              "vulnerable": false},
+    {"endpoint": "GET /orders",                      "handler": "OrderController@index",             "vulnerable": false},
+    {"endpoint": "GET /orders/{id}",                 "handler": "OrderController@show",              "vulnerable": true,  "vuln_type": "BOLA",   "cwe": "CWE-639", "note": "Loads any order by id; never checks it belongs to the caller."},
+    {"endpoint": "POST /orders/{id}/pay",            "handler": "OrderController@pay",               "vulnerable": false},
+    {"endpoint": "POST /orders/{id}/cancel",         "handler": "OrderController@cancel",            "vulnerable": true,  "vuln_type": "STATE",  "cwe": "CWE-841", "note": "Ownership is checked, but a shipped or refunded order can still be cancelled (no status check)."},
+    {"endpoint": "POST /orders/{id}/ship",           "handler": "OrderController@ship",              "vulnerable": true,  "vuln_type": "BFLA",   "cwe": "CWE-285", "note": "Admin/staff function with no role middleware; any logged-in user can ship orders."},
+    {"endpoint": "POST /orders/{id}/refund",         "handler": "OrderController@refund",            "vulnerable": false},
+    {"endpoint": "POST /subscriptions/{id}/activate","handler": "SubscriptionController@activate",   "vulnerable": false},
+    {"endpoint": "POST /subscriptions/{id}/cancel",  "handler": "SubscriptionController@cancel",     "vulnerable": true,  "vuln_type": "BOLA",   "cwe": "CWE-639", "note": "State is checked, but user A can cancel user B's subscription."},
+    {"endpoint": "POST /posts",                      "handler": "PostController@store",              "vulnerable": true,  "vuln_type": "PRECOND","cwe": "CWE-841", "note": "Unverified accounts can post; email_verified_at never checked."},
+    {"endpoint": "PUT /posts/{id}",                  "handler": "PostController@update",             "vulnerable": false},
+    {"endpoint": "DELETE /posts/{id}",               "handler": "PostController@destroy",            "vulnerable": true,  "vuln_type": "BOLA",   "cwe": "CWE-639", "note": "Any user can delete any post."},
+    {"endpoint": "POST /admin/users/{id}/suspend",   "handler": "AdminController@suspendUser",       "vulnerable": true,  "vuln_type": "BFLA",   "cwe": "CWE-285", "note": "Registered outside the role:admin group, so it has no admin check."},
+    {"endpoint": "GET /admin/users",                 "handler": "AdminController@listUsers",         "vulnerable": false},
+    {"endpoint": "DELETE /admin/users/{id}",         "handler": "AdminController@deleteUser",        "vulnerable": false}
+  ]
+}

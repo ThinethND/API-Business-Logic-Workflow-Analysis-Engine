@@ -1,0 +1,8 @@
+{
+    "name": "blv-engine/parser",
+    "description": "Stage 1 structural extractor for Laravel controllers and routes",
+    "require": {
+        "php": ">=8.1",
+        "nikic/php-parser": "^5.0"
+    }
+}

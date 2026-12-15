@@ -1,0 +1,54 @@
+# Stage 4 rules. Each rule: if every `when` condition holds and NONE of the
+# `require_any_guard` kinds were found for the endpoint, raise a finding.
+#
+# Fields you can test:   route.*  (method, path, middleware, has_id_param)
+#                        tags.*   (resource, action, actor, from_state, to_state, requires_verified)
+# Guard kinds (from Stage 1): ownership, policy, scoped_query, role, state, verification
+# scope: endpoint   -> checked against every endpoint
+#        transition -> checked only against edges of the Resource State Graph
+
+rules:
+  - id: BOLA-001
+    name: Owner-only object accessed without an ownership check
+    vuln_type: BOLA
+    cwe: CWE-639
+    owasp: API1:2023
+    severity: high
+    scope: endpoint
+    when:
+      - {field: tags.actor, equals: owner}
+      - {field: route.has_id_param, equals: true}
+    require_any_guard: [ownership, policy, scoped_query]
+
+  - id: BFLA-001
+    name: Admin function reachable without a role check
+    vuln_type: BFLA
+    cwe: CWE-285
+    owasp: API5:2023
+    severity: high
+    scope: endpoint
+    when:
+      - {field: tags.actor, equals: admin}
+    require_any_guard: [role, policy]
+
+  - id: STATE-001
+    name: State transition does not check the current state
+    vuln_type: STATE
+    cwe: CWE-841
+    owasp: API6:2023
+    severity: medium
+    scope: transition
+    when:
+      - {field: tags.from_state, not_null: true}
+    require_any_guard: [state]
+
+  - id: PRE-001
+    name: Action requires a verified account but never checks it
+    vuln_type: PRECOND
+    cwe: CWE-841
+    owasp: API6:2023
+    severity: medium
+    scope: endpoint
+    when:
+      - {field: tags.requires_verified, equals: true}
+    require_any_guard: [verification]
