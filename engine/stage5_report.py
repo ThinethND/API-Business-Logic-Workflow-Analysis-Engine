@@ -1,36 +1,40 @@
-"""Stage 5: report. For now, template explanations; swap `explain()` for an LLM call (26-27 Dec).
+"""Stage 5: report. Template explanations for now; `explain()` becomes an LLM call later,
+with these templates kept as the fallback (Guide 11.5).
 
 The LLM will receive the structured finding (rule, evidence, source) - never the whole codebase -
 so its job is only to put a deterministic finding into plain language.
 """
 TEMPLATES = {
     "BOLA": (
-        "`{endpoint}` loads a {resource} by the id in the URL but never checks that the record "
-        "belongs to the logged-in user. Any authenticated user can act on someone else's {resource} "
-        "by changing the id.",
+        "`{endpoint}` loads the {resource} record named by the `{id_param}` in the URL, but never checks that the "
+        "record belongs to the logged-in user. Any authenticated user can act on someone else's "
+        "{resource} by changing that value.",
         "Add an ownership check (`$model->user_id === $request->user()->id`), a policy "
-        "(`$this->authorize(...)`), or load through the user's relation (`$request->user()->{plural}()->findOrFail($id)`).",
+        "(`$this->authorize(...)`), or load it through the user's relation "
+        "(`$request->user()->{plural}()->findOrFail(...)`).",
     ),
     "BFLA": (
-        "`{endpoint}` performs an admin-only action ({action} on {resource}) but neither its route "
-        "middleware nor its code checks the caller's role. Any authenticated user can call it.",
-        "Move the route into the `role:admin` group or add `->middleware('role:admin')` / a Gate check.",
+        "`{endpoint}` is a staff/admin action on {resource}, but neither its route middleware nor "
+        "its code checks the caller's role or permission. Any logged-in user can call it.",
+        "Put the route inside the `role:admin` group, add `->middleware('role:admin')`, or check a Gate/policy.",
     ),
-    "STATE": (
-        "`{endpoint}` moves a {resource} to `{to_state}`, which should only happen from `{from_state}`, "
-        "but the code never checks the current state. The workflow can be skipped or reversed.",
-        "Reject the request unless `$model->status === '{from_state}'` (return 409).",
-    ),
-    "PRECOND": (
-        "`{endpoint}` lets a user {action} a {resource} without checking that their email is verified.",
-        "Add the `verified` middleware to the route or check `$user->hasVerifiedEmail()`.",
+    "WORKFLOW": (
+        "`{endpoint}` moves a {resource} to `{resulting_state}` without checking its current state. "
+        "The code allows this from: {can_fire_from}, so steps of the workflow can be skipped or reversed.",
+        "Reject the request (HTTP 409) unless the {resource} is in the state this step should start from.",
     ),
 }
 
 
 def explain(f: dict) -> tuple[str, str]:
-    t = f["evidence"]["tags"]
-    fields = {**t, "endpoint": f["endpoint"], "plural": t["resource"].lower() + "s"}
+    ev = f["evidence"]
+    t = ev["tags"]
+    fields = {
+        **t,
+        "endpoint": f["endpoint"],
+        "plural": t["resource"].lower() + "s",
+        "can_fire_from": ", ".join(f"`{s}`" for s in (ev.get("graph") or {}).get("can_fire_from", [])) or "any state",
+    }
     what, fix = TEMPLATES[f["vuln_type"]]
     return what.format(**fields), fix.format(**fields)
 

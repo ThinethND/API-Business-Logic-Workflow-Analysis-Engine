@@ -29,8 +29,7 @@ class AdminController extends Controller
     public function deleteUser(Request $request, $id)
     {
         $user = User::findOrFail($id);
-        $user->status = 'deleted';
-        $user->save();
+        $user->delete();
 
         return response()->json(null, 204);
     }

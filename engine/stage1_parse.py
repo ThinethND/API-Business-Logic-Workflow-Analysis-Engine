@@ -35,9 +35,21 @@ def guard_kinds(endpoint: dict) -> set[str]:
     return kinds
 
 
-def parse_app(app_root: str) -> list[dict]:
+def checked_states(endpoint: dict) -> list[str]:
+    """The state values this endpoint's code compares against, e.g. ['paid']."""
+    values: list[str] = []
+    for guard in (endpoint.get("facts") or {}).get("guards", []):
+        for value in guard.get("states", []):
+            if value not in values:
+                values.append(value)
+    return values
+
+
+def parse_app(app_root: str) -> tuple[list[dict], dict[str, dict]]:
+    """Returns (endpoints, models). models comes from the app's migrations; it may be empty."""
     data = run_extractor(app_root)
     endpoints = data["endpoints"]
     for ep in endpoints:
         ep["guard_kinds"] = sorted(guard_kinds(ep))
-    return endpoints
+        ep["checked_states"] = checked_states(ep)
+    return endpoints, data.get("models") or {}

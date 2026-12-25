@@ -1,54 +1,50 @@
-# Stage 4 rules. Each rule: if every `when` condition holds and NONE of the
-# `require_any_guard` kinds were found for the endpoint, raise a finding.
+# Stage 4 rules (Implementation Guide, section 10).
+# If every `when` condition holds and NONE of the `require_any_guard` kinds were found
+# for the endpoint, the rule raises a finding.
 #
-# Fields you can test:   route.*  (method, path, middleware, has_id_param)
-#                        tags.*   (resource, action, actor, from_state, to_state, requires_verified)
-# Guard kinds (from Stage 1): ownership, policy, scoped_query, role, state, verification
+# Fields you can test:
+#   route.*  method, path, path_params, middleware, has_id_param, checked_states
+#   tags.*   resource, action, resulting_state, id_param, is_privileged      (Stage 2)
+#   model.*  table, states, initial_state, owner_column, user_owned          (from migrations)
+#   graph.*  to_state, can_fire_from, confidence                             (Stage 3, transitions only)
+# Operators: equals, not_null, in
+# Guard kinds (Stage 1): ownership, policy, scoped_query, role, state, verification
 # scope: endpoint   -> checked against every endpoint
-#        transition -> checked only against edges of the Resource State Graph
+#        transition -> checked only against endpoints that are edges in the state graph
 
 rules:
-  - id: BOLA-001
-    name: Owner-only object accessed without an ownership check
+  - id: WORKFLOW-01
+    name: State transition does not verify the current state
+    vuln_type: WORKFLOW
+    cwe: CWE-841
+    owasp: API6:2023
+    severity: medium
+    scope: transition
+    when:
+      - {field: tags.action, equals: update-state}
+      - {field: tags.resulting_state, not_null: true}
+    require_any_guard: [state]
+
+  - id: BOLA-01
+    name: User-owned object accessed without an ownership check
     vuln_type: BOLA
     cwe: CWE-639
     owasp: API1:2023
     severity: high
     scope: endpoint
     when:
-      - {field: tags.actor, equals: owner}
-      - {field: route.has_id_param, equals: true}
+      - {field: tags.id_param, not_null: true}
+      - {field: model.user_owned, equals: true}
+      - {field: tags.is_privileged, equals: false}   # staff acting on others' records is BFLA's job
     require_any_guard: [ownership, policy, scoped_query]
 
-  - id: BFLA-001
-    name: Admin function reachable without a role check
+  - id: BFLA-01
+    name: Privileged action without a role or permission check
     vuln_type: BFLA
     cwe: CWE-285
     owasp: API5:2023
     severity: high
     scope: endpoint
     when:
-      - {field: tags.actor, equals: admin}
+      - {field: tags.is_privileged, equals: true}
     require_any_guard: [role, policy]
-
-  - id: STATE-001
-    name: State transition does not check the current state
-    vuln_type: STATE
-    cwe: CWE-841
-    owasp: API6:2023
-    severity: medium
-    scope: transition
-    when:
-      - {field: tags.from_state, not_null: true}
-    require_any_guard: [state]
-
-  - id: PRE-001
-    name: Action requires a verified account but never checks it
-    vuln_type: PRECOND
-    cwe: CWE-841
-    owasp: API6:2023
-    severity: medium
-    scope: endpoint
-    when:
-      - {field: tags.requires_verified, equals: true}
-    require_any_guard: [verification]

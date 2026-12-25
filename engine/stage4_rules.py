@@ -3,11 +3,11 @@ from pathlib import Path
 
 import yaml
 
-from .stage3_graph import transitions
+from .stage3_graph import transition_info
 
 
 def load_rules(path: str) -> list[dict]:
-    return yaml.safe_load(Path(path).read_text())["rules"]
+    return yaml.safe_load(Path(path).read_text(encoding="utf-8"))["rules"]
 
 
 def _get(ctx: dict, dotted: str):
@@ -28,15 +28,21 @@ def _matches(cond: dict, ctx: dict) -> bool:
     raise ValueError(f"Unknown condition: {cond}")
 
 
-def run_rules(endpoints: list[dict], tags: dict[str, dict], rsg, rules: list[dict]) -> list[dict]:
-    by_id = {ep["id"]: ep for ep in endpoints}
-    graph_endpoints = {t["endpoint"] for t in transitions(rsg)}
+def run_rules(endpoints: list[dict], tags: dict[str, dict], models: dict[str, dict],
+              rsg, rules: list[dict]) -> list[dict]:
+    graph = transition_info(rsg)
     findings = []
 
     for rule in rules:
-        candidates = endpoints if rule["scope"] == "endpoint" else [by_id[e] for e in sorted(graph_endpoints)]
+        candidates = endpoints if rule["scope"] == "endpoint" else [e for e in endpoints if e["id"] in graph]
         for ep in candidates:
-            ctx = {"route": ep, "tags": tags[ep["id"]]}
+            tag = tags[ep["id"]]
+            ctx = {
+                "route": ep,
+                "tags": tag,
+                "model": models.get(tag["resource"]) or {},
+                "graph": graph.get(ep["id"]) or {},
+            }
             if not all(_matches(c, ctx) for c in rule["when"]):
                 continue
             found = set(ep["guard_kinds"])
@@ -56,8 +62,11 @@ def run_rules(endpoints: list[dict], tags: dict[str, dict], rsg, rules: list[dic
                 "evidence": {
                     "expected_any_of": rule["require_any_guard"],
                     "guards_found": sorted(found),
+                    "checked_states": ep["checked_states"],
                     "middleware": ep["middleware"],
-                    "tags": tags[ep["id"]],
+                    "tags": tag,
+                    "model": {k: ctx["model"].get(k) for k in ("table", "user_owned", "states")} if ctx["model"] else None,
+                    "graph": ctx["graph"] or None,
                 },
                 "source": facts.get("source", ""),
             })

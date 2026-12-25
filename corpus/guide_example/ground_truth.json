@@ -1,0 +1,14 @@
+{
+  "app": "guide_example",
+  "description": "The 5-endpoint running example from the Implementation Guide (section 5). Expected findings are the table in Guide section 10.4. Uses route model binding (Order $order).",
+  "labelled_by": "Implementation Guide, section 10.4",
+  "endpoints": [
+    {"endpoint": "POST /orders",                 "handler": "OrderController@store",  "vulnerable": false},
+    {"endpoint": "POST /orders/{order}/pay",     "handler": "OrderController@pay",    "vulnerable": false},
+    {"endpoint": "POST /orders/{order}/ship",    "handler": "OrderController@ship",   "vulnerable": true, "vuln_type": "WORKFLOW", "cwe": "CWE-841", "note": "No check that the order is paid."},
+    {"endpoint": "POST /orders/{order}/ship",    "handler": "OrderController@ship",   "vulnerable": true, "vuln_type": "BFLA",     "cwe": "CWE-285", "note": "Privileged action, login check only."},
+    {"endpoint": "POST /orders/{order}/refund",  "handler": "OrderController@refund", "vulnerable": true, "vuln_type": "WORKFLOW", "cwe": "CWE-841", "note": "No check that the order is paid."},
+    {"endpoint": "POST /orders/{order}/refund",  "handler": "OrderController@refund", "vulnerable": true, "vuln_type": "BOLA",     "cwe": "CWE-639", "note": "No ownership check."},
+    {"endpoint": "GET /orders/{order}",          "handler": "OrderController@show",   "vulnerable": true, "vuln_type": "BOLA",     "cwe": "CWE-639", "note": "No ownership check."}
+  ]
+}

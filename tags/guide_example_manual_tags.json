@@ -1,0 +1,8 @@
+{
+  "_note": "Hand-written Stage 2 tags for the guide's running example, tag format v2. Refund is a customer action here (Guide 8.2: is_privileged false).",
+  "POST /orders":                {"resource": "Order", "action": "create",       "resulting_state": "created",  "id_param": null,    "is_privileged": false},
+  "POST /orders/{order}/pay":    {"resource": "Order", "action": "update-state", "resulting_state": "paid",     "id_param": "order", "is_privileged": false},
+  "POST /orders/{order}/ship":   {"resource": "Order", "action": "update-state", "resulting_state": "shipped",  "id_param": "order", "is_privileged": true},
+  "POST /orders/{order}/refund": {"resource": "Order", "action": "update-state", "resulting_state": "refunded", "id_param": "order", "is_privileged": false},
+  "GET /orders/{order}":         {"resource": "Order", "action": "read",         "resulting_state": null,       "id_param": "order", "is_privileged": false}
+}
