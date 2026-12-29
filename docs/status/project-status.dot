@@ -1,0 +1,67 @@
+// Project status map. To update: change a box's fillcolor / text, then regenerate the picture:
+//   dot -Tpng docs/status/project-status.dot -o docs/status/project-status.png
+// Colours: done = #C8E6C9 (green), partial = #FFE0B2 (amber), not started = #E0E0E0 (grey)
+digraph status {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=16, labelloc=t, nodesep=0.3, ranksep=0.45, newrank=true,
+         label="Project status - updated 28 Dec 2026 (branch: docs/design-architecture-erd)\n "];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, width=2.0, height=0.6];
+  edge  [color="#888888"];
+
+  subgraph cluster_engine {
+    label="Engine (Stages 0-7)"; style=rounded; color="#999999"; fontname="Helvetica";
+    s0 [label="0 Input\nCLI only",                             fillcolor="#FFE0B2"];
+    s1 [label="1 Parser\nOwn test apps only\n(fails on vAPI)", fillcolor="#FFE0B2"];
+    s2 [label="2 Tagging\nManual tags only",                    fillcolor="#FFE0B2"];
+    s3 [label="3 State graph\nv1: code + migrations",           fillcolor="#FFE0B2"];
+    s4 [label="4 Rules\nWORKFLOW, BOLA, BFLA",                  fillcolor="#C8E6C9"];
+    s5 [label="5 Report\nTemplates",                            fillcolor="#FFE0B2"];
+    s6 [label="6 Storage + UI\nDesigned (ERD), not built",      fillcolor="#E0E0E0"];
+    s7 [label="7 Evaluation\nDev apps only",                    fillcolor="#FFE0B2"];
+    { rank=same; s0; s1; s2; s3; }
+    { rank=same; s4; s5; s6; s7; }
+    s0 -> s1 -> s2 -> s3;
+    s3 -> s4 [constraint=false];
+    s4 -> s5 -> s6;
+    s4 -> s7 [constraint=false];
+    s0 -> s4 [style=invis];
+  }
+
+  subgraph cluster_model {
+    label="Specialised model (plugs into Stage 2)"; style=rounded; color="#999999"; fontname="Helvetica";
+    m1 [label="LLM baseline\nNo provider yet",  fillcolor="#E0E0E0"];
+    m2 [label="Model dataset\nNot started",     fillcolor="#E0E0E0"];
+    m3 [label="Fine-tuned model\nNot started",  fillcolor="#E0E0E0"];
+    { rank=same; m1; m2; m3; }
+    m2 -> m3;
+  }
+
+  subgraph cluster_data {
+    label="Evaluation data (Stage 7)"; style=rounded; color="#999999"; fontname="Helvetica";
+    d1 [label="Dev apps\nvulnshop, guide_example",       fillcolor="#C8E6C9"];
+    d2 [label="vAPI\nCloned, not labelled",               fillcolor="#FFE0B2"];
+    d3 [label="crAPI in Laravel\nNot started",            fillcolor="#E0E0E0"];
+    d4 [label="GitHub apps +\nreal advisories\nNot started", fillcolor="#E0E0E0"];
+    { rank=same; d1; d2; d3; d4; }
+  }
+
+  subgraph cluster_se {
+    label="Engineering"; style=rounded; color="#999999"; fontname="Helvetica";
+    e1 [label="Design docs\nArchitecture, ERD,\nsequence, use cases", fillcolor="#C8E6C9"];
+    e2 [label="CI (GitHub Actions)\nNot started",  fillcolor="#E0E0E0"];
+    e3 [label="Unit tests\nNot started",           fillcolor="#E0E0E0"];
+    e4 [label="Feature branches\n+ pull requests\nStarted", fillcolor="#FFE0B2"];
+    { rank=same; e1; e2; e3; e4; }
+  }
+
+  s4 -> m1 [style=invis];
+  m1 -> d1 [style=invis];
+  d1 -> e1 [style=invis];
+
+  legend [shape=plaintext, style="", label=<
+    <table border="0" cellspacing="6">
+      <tr><td bgcolor="#C8E6C9" width="20"> </td><td align="left">Done for POC</td>
+          <td bgcolor="#FFE0B2" width="20"> </td><td align="left">Works, but partial</td>
+          <td bgcolor="#E0E0E0" width="20"> </td><td align="left">Not started</td></tr>
+    </table>>];
+  e1 -> legend [style=invis];
+}
