@@ -58,6 +58,19 @@ Each app folder holds `routes/api.php`, `app/Http/Controllers/`, `database/migra
 | `engine/evaluate.py` | TP/FP/FN, precision, recall, F1 for in-scope bug types |
 | `docs/changes/` | What changed in each step and why |
 
+## Documentation
+
+| Document | What it shows |
+|---|---|
+| [Project status](docs/status/README.md) | Status map of every stage and track, updated on every branch |
+| [Architecture](docs/design/architecture.md) | Pipeline, what each stage reads and writes, where the LLM/model is allowed |
+| [Database design (ERD)](docs/design/erd.md) | Stage 6 tables and relationships |
+| [Scan sequence](docs/design/sequence-scan.md) | Order of calls during a scan (CLI today, web upload later) |
+| [Use cases](docs/design/use-cases.md) | Actors and what they do with the system |
+| [Data formats](docs/design/data-formats.md) | Every JSON file the engine writes, with real examples |
+| [Changelog](CHANGELOG.md) | Short history of changes |
+| [Change notes](docs/changes/) | Detailed explanation of each step |
+
 ## Honest status
 
 Both 100% scores use **hand-written tags** on apps **we wrote ourselves**, so they only show
