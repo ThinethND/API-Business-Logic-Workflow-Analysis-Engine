@@ -38,7 +38,43 @@ One object per route.
 | `guard_kinds` | All guard kinds for the endpoint, including from route middleware (`role:admin` → `role`) |
 | `checked_states` | State values the code compares against, e.g. `["paid"]` |
 
-## `models.json` (Stage 1, from migrations)
+### Added in Step 2
+
+| Field | Meaning |
+|---|---|
+| `handler_kind` | `method` (controller method) or `closure` (code written inside `routes/api.php`) |
+| `handler` | `Controller@method`, or `closure@routes/api.php:<line>` for closures |
+| `facts.form_requests` | FormRequest classes the handler receives, e.g. `["AssignTicketRequest"]`. Guards from their `authorize()` are added to `guards` with `"source": "form-request"` |
+| `guards[].source` | `code` (in the handler) or `form-request` |
+| `controller_fqcn` | Full class name, e.g. `App\\Http\\Controllers\\Api\\ProfileController` |
+| `routes_file` | Route file the route came from, e.g. `routes/api.php` |
+| `from_resource` | `true` if the route was created by `Route::resource` / `apiResource` |
+
+The parser output also has `skipped_resource_routes`: resource routes dropped because the controller does not
+define that method.
+
+Route middleware also adds guard kinds. Built-in names: `role:` / `can:` → `role`, `verified` → `verification`,
+`auth` → `authenticated`. Custom aliases are looked up in the top-level `middleware` object below.
+
+## `middleware` (Stage 1, from `app/Http/Kernel.php`)
+
+Printed by the parser next to `endpoints` and `models`; used by Stage 1 to work out each route's guard kinds.
+
+```json
+{
+  "lab.basic": {
+    "class": "BasicHeaderAuth",
+    "file": "app/Http/Middleware/Lab/BasicHeaderAuth.php",
+    "always": ["authenticated"],
+    "conditional": [{"param": "mode", "param_index": 1, "equals": "owned", "kinds": ["ownership"]}]
+  }
+}
+```
+
+`conditional` means: when a route uses `lab.basic:App\Models\API5Users,owned`, the second parameter is `owned`,
+so this route also gets an `ownership` check.
+
+## `models.json` (Stage 1, from model classes, migrations and SQL files)
 
 ```json
 {
@@ -48,10 +84,17 @@ One object per route.
     "states": ["created", "paid", "shipped", "refunded"],
     "initial_state": "created",
     "owner_column": "user_id",
-    "user_owned": true
+    "user_owned": true,
+    "is_user_table": false,
+    "schema_source": "migration:2026_01_01_000001_create_orders_table.php",
+    "model_file": null
   }
 }
 ```
+
+Model names come from model classes (`class Order extends Model`, with `$table` if set), otherwise from the
+table name. A user table (has a `password` column, or the model extends `Authenticatable`) is owned by the
+user it describes: `owner_column` is `id`.
 
 ## `tags.json` (Stage 2)
 

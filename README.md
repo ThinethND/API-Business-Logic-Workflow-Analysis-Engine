@@ -30,6 +30,10 @@ pip install -r requirements.txt
 ```bash
 python run.py corpus/vulnshop      --tags tags/vulnshop_manual_tags.json
 python run.py corpus/guide_example --tags tags/guide_example_manual_tags.json --out out/guide_example
+python run.py corpus/laravel_patterns --tags tags/laravel_patterns_manual_tags.json --out out/laravel_patterns
+
+# Stage 1 only, on any Laravel app (no tags needed) - shows how much of the app the parser can read
+python run.py ../benchmarks/vapi/vapi --parse-only --schema ../benchmarks/vapi/database/vapi.sql --out out/vapi
 dot -Tpng out/rsg.dot -o out/rsg.png            # optional, needs Graphviz
 ```
 
@@ -42,6 +46,10 @@ Outputs in `out/`: `endpoints.json`, `models.json`, `tags.json`, `lifecycles.jso
 |---|---|---|---|
 | `corpus/vulnshop` | 15 | `$id` + `findOrFail` | 6 (+1 PRECOND labelled, not scored yet) |
 | `corpus/guide_example` | 5 | route model binding (`Order $order`) | 5 (Guide section 10.4) |
+| `corpus/laravel_patterns` | 8 | `apiResource`, controller groups, `'Controller@method'`, invokable, closure, FormRequest | 3 |
+
+`--strict` makes `run.py` exit with an error on any false positive or miss. GitHub Actions
+(`.github/workflows/ci.yml`) runs all three apps this way on every push and pull request.
 
 Each app folder holds `routes/api.php`, `app/Http/Controllers/`, `database/migrations/` and `ground_truth.json`.
 
@@ -49,7 +57,7 @@ Each app folder holds `routes/api.php`, `app/Http/Controllers/`, `database/migra
 
 | Path | What |
 |---|---|
-| `parser/extract.php` | Stage 1: routes, middleware, route model binding, guards + checked state values, migrations |
+| `parser/extract.php` | Stage 1: all common route styles, route model binding, FormRequests, custom middleware (`Kernel.php`), guards + checked state values, models from classes, migrations and SQL files |
 | `engine/stage1_parse.py` | Runs the PHP extractor, summarises guards |
 | `engine/stage2_tag.py` | `EndpointTag` (tag format v2) + manual tagger + LLM tagger (provider not connected yet) |
 | `engine/stage3_graph.py` | Resource State Graph, lifecycle summary, DOT export |

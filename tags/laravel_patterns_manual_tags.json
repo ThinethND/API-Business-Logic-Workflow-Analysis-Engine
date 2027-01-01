@@ -1,0 +1,11 @@
+{
+  "_note": "Hand-written Stage 2 tags for corpus/laravel_patterns, tag format v2.",
+  "GET /health":                    {"resource": "System",  "action": "read",         "resulting_state": null,       "id_param": null,      "is_privileged": false},
+  "GET /invoices":                  {"resource": "Invoice", "action": "read",         "resulting_state": null,       "id_param": null,      "is_privileged": false},
+  "GET /invoices/{invoice}":        {"resource": "Invoice", "action": "read",         "resulting_state": null,       "id_param": "invoice", "is_privileged": false},
+  "DELETE /invoices/{invoice}":     {"resource": "Invoice", "action": "delete",       "resulting_state": null,       "id_param": "invoice", "is_privileged": false},
+  "POST /tickets/{ticket}/close":   {"resource": "Ticket",  "action": "update-state", "resulting_state": "closed",   "id_param": "ticket",  "is_privileged": false},
+  "POST /tickets/{ticket}/reopen":  {"resource": "Ticket",  "action": "update-state", "resulting_state": "open",     "id_param": "ticket",  "is_privileged": false},
+  "POST /tickets/{ticket}/assign":  {"resource": "Ticket",  "action": "update-state", "resulting_state": "assigned", "id_param": "ticket",  "is_privileged": true},
+  "DELETE /admin/tickets/{ticket}": {"resource": "Ticket",  "action": "delete",       "resulting_state": null,       "id_param": "ticket",  "is_privileged": true}
+}

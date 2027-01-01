@@ -1,0 +1,41 @@
+# Runs on every push and pull request: installs PHP + Python dependencies and runs the
+# engine on every development app. --strict makes the job fail (red X) on any FP or FN.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          tools: composer
+
+      - name: Install the PHP parser library
+        working-directory: parser
+        run: composer install --no-interaction --no-progress
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+
+      - name: vulnshop (6 bugs)
+        run: python run.py corpus/vulnshop --tags tags/vulnshop_manual_tags.json --out out/vulnshop --strict
+
+      - name: guide_example (5 bugs)
+        run: python run.py corpus/guide_example --tags tags/guide_example_manual_tags.json --out out/guide_example --strict
+
+      - name: laravel_patterns (3 bugs)
+        run: python run.py corpus/laravel_patterns --tags tags/laravel_patterns_manual_tags.json --out out/laravel_patterns --strict

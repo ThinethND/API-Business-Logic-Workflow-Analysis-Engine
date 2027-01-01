@@ -3,9 +3,12 @@
     python run.py corpus/vulnshop      --tags tags/vulnshop_manual_tags.json
     python run.py corpus/guide_example --tags tags/guide_example_manual_tags.json
     python run.py corpus/vulnshop --llm          # once call_llm() is connected to a provider
+    python run.py ../benchmarks/vapi/vapi --parse-only --schema ../benchmarks/vapi/database/vapi.sql
+    python run.py corpus/vulnshop --tags tags/vulnshop_manual_tags.json --strict   # used by CI
 """
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from engine.evaluate import evaluate
@@ -30,17 +33,29 @@ def main():
     ap.add_argument("--llm", action="store_true", help="use the LLM tagger for Stage 2")
     ap.add_argument("--rules", default=str(ROOT / "rules" / "rules.yaml"))
     ap.add_argument("--out", default=str(ROOT / "out"))
+    ap.add_argument("--schema", nargs="*", default=[], help="extra SQL schema files (CREATE TABLE ...)")
+    ap.add_argument("--parse-only", action="store_true", help="run Stage 1 only and report what the parser could read")
+    ap.add_argument("--strict", action="store_true", help="exit with code 1 if any FP or FN (used by CI)")
     args = ap.parse_args()
-    if not args.llm and not args.tags:
-        ap.error("give --tags FILE or --llm")
+    if not args.parse_only and not args.llm and not args.tags:
+        ap.error("give --tags FILE, --llm, or --parse-only")
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     app_name = Path(args.app).name
 
-    endpoints, models = parse_app(args.app)                                   # Stage 0-1
+    endpoints, models, stats = parse_app(args.app, args.schema)               # Stage 0-1
     save(out / "endpoints.json", endpoints)
     save(out / "models.json", models)
+    print(f"Stage 1: {stats['routes']} routes, {stats['handlers_found']} handlers read "
+          f"({stats['closure_routes']} closures), {stats['models']} models, "
+          f"{stats['custom_middleware']} custom middleware, "
+          f"{stats['skipped_resource_routes']} unused resource routes skipped")
+    if args.parse_only:
+        missing = [e["id"] for e in endpoints if not e.get("facts")]
+        for item in missing:
+            print("  handler not found:", item)
+        return
 
     tags = tag_llm(endpoints) if args.llm else tag_manual(endpoints, args.tags)   # Stage 2
     save(out / "tags.json", tags)
@@ -73,6 +88,8 @@ def main():
             print("  missed:", item)
         for item in result["out_of_scope"]:
             print("  labelled but not scored (no rule for this type yet):", item)
+        if args.strict and (result["fp"] or result["fn"]):
+            sys.exit(1)
 
 
 if __name__ == "__main__":

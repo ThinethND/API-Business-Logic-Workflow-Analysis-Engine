@@ -1,0 +1,15 @@
+{
+  "app": "laravel_patterns",
+  "description": "Development app for the Laravel route styles added in Step 2: apiResource with only(), controller groups, old string syntax, invokable controller, closure route, FormRequest authorize(). Labels written before running the engine.",
+  "labelled_by": "Thineth",
+  "endpoints": [
+    {"endpoint": "GET /health",                     "handler": "closure",                      "vulnerable": false},
+    {"endpoint": "GET /invoices",                   "handler": "InvoiceController@index",      "vulnerable": false},
+    {"endpoint": "GET /invoices/{invoice}",         "handler": "InvoiceController@show",       "vulnerable": false, "note": "Ownership is checked in ShowInvoiceRequest::authorize()."},
+    {"endpoint": "DELETE /invoices/{invoice}",      "handler": "InvoiceController@destroy",    "vulnerable": true, "vuln_type": "BOLA",     "cwe": "CWE-639", "note": "Any user can delete any invoice."},
+    {"endpoint": "POST /tickets/{ticket}/close",    "handler": "TicketController@close",       "vulnerable": false},
+    {"endpoint": "POST /tickets/{ticket}/reopen",   "handler": "TicketController@reopen",      "vulnerable": true, "vuln_type": "WORKFLOW", "cwe": "CWE-841", "note": "No check that the ticket is closed; an assigned ticket can be reopened."},
+    {"endpoint": "POST /tickets/{ticket}/assign",   "handler": "TicketController@assign",      "vulnerable": false, "note": "Admin check is in AssignTicketRequest::authorize()."},
+    {"endpoint": "DELETE /admin/tickets/{ticket}",  "handler": "AdminTicketController@__invoke", "vulnerable": true, "vuln_type": "BFLA",     "cwe": "CWE-285", "note": "Admin action without any role check."}
+  ]
+}
